@@ -58,26 +58,26 @@ Using an Android 12 or higher emulator
 
 Ensure links verification is enabled
 ```bash
-adb shell am compat enable 175408749 io.element.android.x.debug  
+adb shell am compat enable 175408749 io.github.randomwithnoname.element.y.debug
 ```
 
 Reset link verifications for the given package id
 ```bash
-adb shell pm set-app-links --package io.element.android.x.debug 0 all 
+adb shell pm set-app-links --package io.github.randomwithnoname.element.y.debug 0 all
 ```
 
 Force the package id links to be verified
 ```bash
-adb shell pm verify-app-links --re-verify io.element.android.x.debug 
+adb shell pm verify-app-links --re-verify io.github.randomwithnoname.element.y.debug
 ```
 
 Print the link verification of the package id
 ```bash
-adb shell pm get-app-links io.element.android.x.debug
+adb shell pm get-app-links io.github.randomwithnoname.element.y.debug
 ```
 
 ```
-  io.element.android.x.debug:
+  io.github.randomwithnoname.element.y.debug:
     ID: <id>
     Signatures: [<signature>]
     Domain verification state:

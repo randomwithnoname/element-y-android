@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,6 +27,8 @@ import io.element.android.libraries.designsystem.preview.PreviewGroup
 import io.element.android.libraries.designsystem.utils.CommonDrawables
 import kotlinx.collections.immutable.persistentListOf
 
+val LocalHideUserProfilePictures = staticCompositionLocalOf { false }
+
 @Composable
 fun Avatar(
     avatarData: AvatarData,
@@ -37,12 +40,13 @@ fun Avatar(
     // If true, will show initials even if avatarData.url is not null
     hideImage: Boolean = false,
 ) {
+    val shouldHideImage = hideImage || (avatarType == AvatarType.User && LocalHideUserProfilePictures.current)
     when (avatarType) {
         is AvatarType.Room -> RoomAvatar(
             avatarData = avatarData,
             avatarType = avatarType,
             modifier = modifier,
-            hideAvatarImage = hideImage,
+            hideAvatarImage = shouldHideImage,
             forcedAvatarSize = forcedAvatarSize,
             contentDescription = contentDescription,
         )
@@ -51,13 +55,13 @@ fun Avatar(
             modifier = modifier,
             contentDescription = contentDescription,
             forcedAvatarSize = forcedAvatarSize,
-            hideImage = hideImage,
+            hideImage = shouldHideImage,
         )
         is AvatarType.Space -> SpaceAvatar(
             avatarData = avatarData,
             avatarType = avatarType,
             modifier = modifier,
-            hideAvatarImage = hideImage,
+            hideAvatarImage = shouldHideImage,
             forcedAvatarSize = forcedAvatarSize,
             contentDescription = contentDescription,
         )

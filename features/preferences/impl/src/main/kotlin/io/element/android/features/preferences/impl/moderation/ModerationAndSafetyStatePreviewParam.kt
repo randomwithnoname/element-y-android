@@ -17,6 +17,7 @@ open class ModerationAndSafetyStatePreviewParam : PreviewParameterProvider<Moder
             aModerationAndSafetyState(),
             aModerationAndSafetyState(isSharePresenceEnabled = true),
             aModerationAndSafetyState(hideInviteAvatars = true),
+            aModerationAndSafetyState(hideUserProfilePictures = true),
             aModerationAndSafetyState(timelineMediaPreviewValue = MediaPreviewValue.Off),
             aModerationAndSafetyState(setHideInviteAvatarsAction = AsyncAction.Loading),
             aModerationAndSafetyState(setTimelineMediaPreviewAction = AsyncAction.Loading),
@@ -26,6 +27,7 @@ open class ModerationAndSafetyStatePreviewParam : PreviewParameterProvider<Moder
 
 fun aModerationAndSafetyState(
     isSharePresenceEnabled: Boolean = false,
+    hideUserProfilePictures: Boolean = false,
     hideInviteAvatars: Boolean = false,
     timelineMediaPreviewValue: MediaPreviewValue = MediaPreviewValue.On,
     setTimelineMediaPreviewAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
@@ -34,6 +36,7 @@ fun aModerationAndSafetyState(
     eventSink: (ModerationAndSafetyEvent) -> Unit = {},
 ) = ModerationAndSafetyState(
     isSharePresenceEnabled = isSharePresenceEnabled,
+    hideUserProfilePictures = hideUserProfilePictures,
     mediaPreviewConfigState = MediaPreviewConfigState(
         hideInviteAvatars = hideInviteAvatars,
         timelineMediaPreviewValue = timelineMediaPreviewValue,

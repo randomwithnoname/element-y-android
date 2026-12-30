@@ -82,6 +82,15 @@ class DefaultAppPreferencesStoreTest {
     }
 
     @Test
+    fun `user profile pictures are shown by default and preference persists`() = runTest {
+        val store = createStore()
+
+        assertThat(store.getHideUserProfilePicturesFlow().first()).isFalse()
+        store.setHideUserProfilePictures(true)
+        assertThat(store.getHideUserProfilePicturesFlow().first()).isTrue()
+    }
+
+    @Test
     fun `homeserver history is empty by default`() = runTest {
         val store = createStore()
         assertThat(store.getHomeserverHistoryFlow().first()).isEmpty()

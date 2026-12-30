@@ -13,9 +13,9 @@ object ApplicationConfig {
      * Application name used in the UI for string. If empty, the value is taken from the resources `R.string.app_name`.
      * Note that this value is not used for the launcher icon.
      * For Element, the value is empty, and so read from `R.string.app_name`, which depends on the build variant:
-     * - "Element X" for release builds;
-     * - "Element X dbg" for debug builds;
-     * - "Element X nightly" for nightly builds.
+     * - "Element Y" for release builds;
+     * - "Element Y dbg" for debug builds;
+     * - "Element Y nightly" for nightly builds.
      */
     const val APPLICATION_NAME: String = ""
 

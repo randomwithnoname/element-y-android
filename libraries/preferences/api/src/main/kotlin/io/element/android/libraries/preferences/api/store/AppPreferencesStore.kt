@@ -44,6 +44,11 @@ interface AppPreferencesStore {
     /** The name of the chosen theme, or `null` when the user has not picked one and the system setting should be followed. */
     fun getThemeFlow(): Flow<String?>
 
+    /** Whether user profile pictures should be hidden; defaults to `false`. */
+    suspend fun setHideUserProfilePictures(hide: Boolean)
+
+    fun getHideUserProfilePicturesFlow(): Flow<Boolean>
+
     /**
      * @param sizeSp the size in sp of the message text in the timeline, within [MessageTextSize.range].
      */

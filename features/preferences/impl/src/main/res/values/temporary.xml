@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_moderation_and_safety_profile_pictures_heading">Profile pictures</string>
+    <string name="screen_moderation_and_safety_hide_user_profile_pictures">Hide user profile pictures</string>
+    <string name="screen_moderation_and_safety_hide_user_profile_pictures_description">Replace profile pictures with initials throughout the app.</string>
+</resources>

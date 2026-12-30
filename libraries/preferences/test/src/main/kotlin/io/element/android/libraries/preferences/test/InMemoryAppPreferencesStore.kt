@@ -24,6 +24,7 @@ class InMemoryAppPreferencesStore(
     isDeveloperModeEnabled: Boolean = false,
     isOtherAccountsExpanded: Boolean = true,
     customElementCallBaseUrl: String? = null,
+    hideUserProfilePictures: Boolean = false,
     hideInviteAvatars: Boolean? = null,
     timelineMediaPreviewValue: MediaPreviewValue? = null,
     theme: String? = null,
@@ -43,6 +44,7 @@ class InMemoryAppPreferencesStore(
     private val isOtherAccountsExpanded = MutableStateFlow(isOtherAccountsExpanded)
     private val customElementCallBaseUrl = MutableStateFlow(customElementCallBaseUrl)
     private val theme = MutableStateFlow(theme)
+    private val hideUserProfilePictures = MutableStateFlow(hideUserProfilePictures)
     private val messageTextSize = MutableStateFlow(messageTextSize)
     private val liveLocationMinimumDistanceUpdate = MutableStateFlow(liveLocationMinimumDistanceUpdate)
     private val logLevel = MutableStateFlow(logLevel)
@@ -87,6 +89,14 @@ class InMemoryAppPreferencesStore(
 
     override fun getThemeFlow(): Flow<String?> {
         return theme
+    }
+
+    override suspend fun setHideUserProfilePictures(hide: Boolean) {
+        hideUserProfilePictures.value = hide
+    }
+
+    override fun getHideUserProfilePicturesFlow(): Flow<Boolean> {
+        return hideUserProfilePictures
     }
 
     override suspend fun setMessageTextSize(sizeSp: Int) {

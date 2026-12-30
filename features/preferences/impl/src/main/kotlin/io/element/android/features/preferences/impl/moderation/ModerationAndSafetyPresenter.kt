@@ -16,6 +16,7 @@ import dev.zacsweers.metro.Inject
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
@@ -25,6 +26,7 @@ import kotlinx.coroutines.launch
 @Inject
 class ModerationAndSafetyPresenter(
     private val matrixClient: MatrixClient,
+    private val appPreferencesStore: AppPreferencesStore,
     private val sessionPreferencesStore: SessionPreferencesStore,
     private val mediaPreviewConfigStateStore: MediaPreviewConfigStateStore,
     @SessionCoroutineScope
@@ -35,6 +37,9 @@ class ModerationAndSafetyPresenter(
         val isSharePresenceEnabled by remember {
             sessionPreferencesStore.isSharePresenceEnabled()
         }.collectAsState(initial = true)
+        val hideUserProfilePictures by remember {
+            appPreferencesStore.getHideUserProfilePicturesFlow()
+        }.collectAsState(initial = false)
 
         val mediaPreviewConfigState = mediaPreviewConfigStateStore.state()
 
@@ -50,12 +55,16 @@ class ModerationAndSafetyPresenter(
                     sessionPreferencesStore.setSharePresence(event.enabled)
                 }
                 is ModerationAndSafetyEvent.SetHideInviteAvatars -> mediaPreviewConfigStateStore.setHideInviteAvatars(event.value)
+                is ModerationAndSafetyEvent.SetHideUserProfilePictures -> sessionCoroutineScope.launch {
+                    appPreferencesStore.setHideUserProfilePictures(event.value)
+                }
                 is ModerationAndSafetyEvent.SetTimelineMediaPreviewValue -> mediaPreviewConfigStateStore.setTimelineMediaPreviewValue(event.value)
             }
         }
 
         return ModerationAndSafetyState(
             isSharePresenceEnabled = isSharePresenceEnabled,
+            hideUserProfilePictures = hideUserProfilePictures,
             mediaPreviewConfigState = mediaPreviewConfigState,
             numberOfBlockedUsers = numberOfBlockedUsers,
             eventSink = ::handleEvent,

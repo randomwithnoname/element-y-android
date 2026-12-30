@@ -13,6 +13,7 @@ import io.element.android.libraries.matrix.api.media.MediaPreviewValue
 import io.element.android.libraries.matrix.test.A_USER_ID
 import io.element.android.libraries.matrix.test.A_USER_ID_2
 import io.element.android.libraries.matrix.test.FakeMatrixClient
+import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
 import io.element.android.libraries.preferences.test.InMemorySessionPreferencesStore
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.consumeItemsUntilPredicate
@@ -20,6 +21,7 @@ import io.element.android.tests.testutils.test
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +35,7 @@ class ModerationAndSafetyPresenterTest {
         createModerationAndSafetyPresenter().test {
             with(awaitItem()) {
                 assertThat(isSharePresenceEnabled).isTrue()
+                assertThat(hideUserProfilePictures).isFalse()
                 assertThat(mediaPreviewConfigState.hideInviteAvatars).isFalse()
                 assertThat(mediaPreviewConfigState.timelineMediaPreviewValue).isEqualTo(MediaPreviewValue.On)
                 assertThat(mediaPreviewConfigState.setHideInviteAvatarsAction).isEqualTo(AsyncAction.Uninitialized)
@@ -93,6 +96,21 @@ class ModerationAndSafetyPresenterTest {
     }
 
     @Test
+    fun `present - hide user profile pictures`() = runTest {
+        val appPreferencesStore = InMemoryAppPreferencesStore()
+        createModerationAndSafetyPresenter(appPreferencesStore = appPreferencesStore).test {
+            with(awaitItem()) {
+                assertThat(hideUserProfilePictures).isFalse()
+                eventSink(ModerationAndSafetyEvent.SetHideUserProfilePictures(true))
+            }
+            with(awaitItem()) {
+                assertThat(hideUserProfilePictures).isTrue()
+            }
+        }
+        assertThat(appPreferencesStore.getHideUserProfilePicturesFlow().first()).isTrue()
+    }
+
+    @Test
     fun `present - timeline media preview value`() = runTest {
         val mediaPreviewStore = FakeMediaPreviewConfigStateStore()
         createModerationAndSafetyPresenter(mediaPreviewConfigStateStore = mediaPreviewStore).test {
@@ -143,10 +161,12 @@ class ModerationAndSafetyPresenterTest {
 
     private fun CoroutineScope.createModerationAndSafetyPresenter(
         matrixClient: FakeMatrixClient = FakeMatrixClient(),
+        appPreferencesStore: InMemoryAppPreferencesStore = InMemoryAppPreferencesStore(),
         sessionPreferencesStore: InMemorySessionPreferencesStore = InMemorySessionPreferencesStore(),
         mediaPreviewConfigStateStore: MediaPreviewConfigStateStore = FakeMediaPreviewConfigStateStore(),
     ) = ModerationAndSafetyPresenter(
         matrixClient = matrixClient,
+        appPreferencesStore = appPreferencesStore,
         sessionPreferencesStore = sessionPreferencesStore,
         mediaPreviewConfigStateStore = mediaPreviewConfigStateStore,
         sessionCoroutineScope = this,

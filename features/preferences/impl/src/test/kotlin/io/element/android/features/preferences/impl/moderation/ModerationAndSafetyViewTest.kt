@@ -76,6 +76,20 @@ class ModerationAndSafetyViewTest : RobolectricTest() {
 
     @Test
     @Config(qualifiers = "h1080dp")
+    fun `clicking on hide user profile pictures emits the expected event`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<ModerationAndSafetyEvent>()
+        setModerationAndSafetyView(
+            state = aModerationAndSafetyState(
+                eventSink = eventsRecorder,
+                hideUserProfilePictures = false,
+            ),
+        )
+        clickOn(R.string.screen_moderation_and_safety_hide_user_profile_pictures)
+        eventsRecorder.assertSingle(ModerationAndSafetyEvent.SetHideUserProfilePictures(true))
+    }
+
+    @Test
+    @Config(qualifiers = "h1080dp")
     fun `clicking on timeline media preview always hide emits the expected event`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<ModerationAndSafetyEvent>()
         setModerationAndSafetyView(

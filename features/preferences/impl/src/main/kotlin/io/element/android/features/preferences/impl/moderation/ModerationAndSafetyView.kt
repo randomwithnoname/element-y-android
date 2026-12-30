@@ -65,6 +65,7 @@ fun ModerationAndSafetyView(
     ) {
         PresenceSection(state)
         InvitesSection(state)
+        ProfilePicturesSection(state)
         MediaSection(state)
         if (state.showBlockedUsersItem) {
             BlockedUsersSection(
@@ -72,6 +73,22 @@ fun ModerationAndSafetyView(
                 onOpenBlockedUsers = onOpenBlockedUsers,
             )
         }
+    }
+}
+
+@Composable
+private fun ProfilePicturesSection(state: ModerationAndSafetyState) {
+    PreferenceCategory(
+        title = stringResource(R.string.screen_moderation_and_safety_profile_pictures_heading),
+    ) {
+        PreferenceSwitch(
+            title = stringResource(R.string.screen_moderation_and_safety_hide_user_profile_pictures),
+            subtitle = stringResource(R.string.screen_moderation_and_safety_hide_user_profile_pictures_description),
+            isChecked = state.hideUserProfilePictures,
+            onCheckedChange = {
+                state.eventSink(ModerationAndSafetyEvent.SetHideUserProfilePictures(it))
+            },
+        )
     }
 }
 
