@@ -34,7 +34,7 @@ dependencyCheck {
     // tooling (Kotlin compiler, detekt, lint, etc.) and the test dependencies, which are not part of the APK.
     // Note: `dependencyCheckAggregate` can not be used: Gradle does not allow a task of the root project to resolve the
     // configurations of another project.
-    scanConfigurations = listOf("gplayReleaseRuntimeClasspath", "fdroidReleaseRuntimeClasspath")
+    scanConfigurations = listOf("fdroidReleaseRuntimeClasspath")
     suppressionFile = isolated.rootProject.projectDirectory.file("tools/dependencycheck/suppressions.xml").asFile.absolutePath
 }
 

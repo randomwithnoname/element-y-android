@@ -6,8 +6,8 @@
 # Please see LICENSE files in the repository root for full details.
 
 # Usage: ./tools/manifest/aaptDump.sh [--skip-build] [output_file]
-#   --skip-build: do not assemble the Gplay release APK, it must have been built before.
-#   output_file: where to write the dump, default to the reference file ./tools/manifest/gplay/release/aaptDump.txt
+#   --skip-build: do not assemble the F-Droid release APK, it must have been built before.
+#   output_file: where to write the dump, default to ./tools/manifest/fdroid/release/aaptDump.txt
 
 set -e
 
@@ -16,7 +16,8 @@ if [[ "$1" == "--skip-build" ]]; then
   skipBuild=true
   shift
 fi
-outputFile="${1:-./tools/manifest/gplay/release/aaptDump.txt}"
+outputFile="${1:-./tools/manifest/fdroid/release/aaptDump.txt}"
+mkdir -p "$(dirname "${outputFile}")"
 
 # Read buildToolsVersion from file plugins/src/main/kotlin/Versions.kt
 buildToolsVersion=$(grep "BUILD_TOOLS_VERSION =" ./plugins/src/main/kotlin/Versions.kt | cut -d '=' -f 2 | xargs)
@@ -33,9 +34,9 @@ if [[ ! -x "${aapt}" ]]; then
 fi
 
 if [[ "${skipBuild}" == "false" ]]; then
-  # Assemble Gplay Release
-  ./gradlew assembleGplayRelease
+  # Assemble F-Droid Release
+  ./gradlew assembleFdroidRelease
 fi
 
 # Dump information
-"${aapt}" dump badging ./app/build/outputs/apk/gplay/release/app-gplay-universal-release.apk > "${outputFile}"
+"${aapt}" dump badging ./app/build/outputs/apk/fdroid/release/app-fdroid-universal-release.apk > "${outputFile}"

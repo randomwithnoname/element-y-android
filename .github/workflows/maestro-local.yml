@@ -38,7 +38,7 @@ jobs:
         with:
           free-disk-space: 'true'
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleGplayDebug $CI_GRADLE_ARG_PROPERTIES
+        run: ./gradlew :app:assembleFdroidDebug $CI_GRADLE_ARG_PROPERTIES
         env:
           ELEMENT_ANDROID_MAPTILER_API_KEY: ${{ secrets.MAPTILER_KEY }}
           ELEMENT_ANDROID_MAPTILER_LIGHT_MAP_ID: ${{ secrets.MAPTILER_LIGHT_MAP_ID }}
@@ -48,7 +48,7 @@ jobs:
         with:
           name: elementx-apk-maestro
           path: |
-            app/build/outputs/apk/gplay/debug/app-gplay-x86_64-debug.apk
+            app/build/outputs/apk/fdroid/debug/app-fdroid-x86_64-debug.apk
           retention-days: 5
           overwrite: true
           if-no-files-found: error
@@ -117,7 +117,7 @@ jobs:
           disable-animations: true
           disk-size: 3G
           script: |
-            .github/workflows/scripts/maestro/maestro-local-with-screen-recording.sh app-gplay-x86_64-debug.apk
+            .github/workflows/scripts/maestro/maestro-local-with-screen-recording.sh app-fdroid-x86_64-debug.apk
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

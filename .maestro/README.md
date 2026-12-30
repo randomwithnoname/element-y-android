@@ -66,7 +66,7 @@ Some tips to write robust tests:
 
 The CI is running the Maestro test suite using the workflow `.github/workflows/maestro-local.yml`, on each pull request opened from the main repository and on demand. The workflow:
 
-- builds the `gplayDebug` APK;
+- builds the `fdroidDebug` APK;
 - starts an Android emulator, installs the APK and runs `.maestro/allTests.yaml` using the script `.github/workflows/scripts/maestro/maestro-local-with-screen-recording.sh`, which also records the screen and the logcat of the Rust SDK;
 - ends all the remaining sessions of the test account using `tools/mas/delete_all_sessions.py`;
 - uploads the Maestro logs and screenshots, the screen recordings and the logcat as the `test-results` artifact. In case of failure, the end of the Maestro log is also added to the summary of the run.

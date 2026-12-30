@@ -39,7 +39,7 @@ dependencyAnalysis {
 // Register quality check tasks.
 tasks.register("runQualityChecks") {
     dependsOn(":tests:konsist:testDebugUnitTest")
-    dependsOn(":app:lintGplayDebug")
+    dependsOn(":app:lintFdroidDebug")
     // The quality checks of the other projects are run by their own `runQualityChecks` task, see `configureCommonQualityChecks`.
     dependsOn("checkDocs")
     // Note: settings.gradle.kts makes sure all checks run even if some fail

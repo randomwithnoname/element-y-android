@@ -11,7 +11,6 @@
 import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.gradle.internal.tasks.factory.dependsOn
-import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import config.BuildTimeConfig
 import extension.AssetCopyTask
 import extension.GitBranchNameValueSource
@@ -30,8 +29,6 @@ import java.util.Locale
 
 plugins {
     id("io.element.android-compose-application")
-    // When using precompiled plugins, we need to apply the firebase plugin like this
-    id(libs.plugins.firebaseAppDistribution.get().pluginId)
     id("kotlin-parcelize")
     alias(libs.plugins.licensee)
     alias(libs.plugins.kotlin.serialization)
@@ -160,28 +157,6 @@ android {
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("nightly")
 
-            firebaseAppDistribution {
-                artifactType = "APK"
-                // We upload the universal APK to fix this error:
-                // "App Distribution found more than 1 output file for this variant.
-                // Please contact firebase-support@google.com for help using APK splits with App Distribution."
-                artifactPath = "$rootDir/app/build/outputs/apk/gplay/nightly/app-gplay-universal-nightly.apk"
-                // artifactType = "AAB"
-                // artifactPath = "$rootDir/app/build/outputs/bundle/nightly/app-nightly.aab"
-                releaseNotesFile = "tools/release/ReleaseNotesNightly.md"
-                groups = if (isEnterpriseBuild) {
-                    "enterprise-testers"
-                } else {
-                    "external-testers"
-                }
-                // This should not be required, but if I do not add the appId, I get this error:
-                // "App Distribution halted because it had a problem uploading the APK: [404] Requested entity was not found."
-                appId = if (isEnterpriseBuild) {
-                    "1:912726360885:android:3f7e1fe644d99d5a00427c"
-                } else {
-                    "1:912726360885:android:e17435e0beb0303000427c"
-                }
-            }
         }
     }
 
@@ -193,7 +168,6 @@ android {
     productFlavors {
         create("gplay") {
             dimension = "store"
-            isDefault = true
             buildConfigFieldStr("SHORT_FLAVOR_DESCRIPTION", "G")
             buildConfigFieldStr("FLAVOR_DESCRIPTION", "GooglePlay")
         }
@@ -216,6 +190,12 @@ android {
 }
 
 androidComponents {
+    beforeVariants { variant ->
+        if (variant.productFlavors.any { (_, flavor) -> flavor == "gplay" }) {
+            variant.enable = false
+        }
+    }
+
     // map for the version codes last digit
     // x86 must have greater values than arm
     // 64 bits have greater value than 32 bits
@@ -243,7 +223,6 @@ androidComponents {
                 // Common rules, always applied.
                 keepRules.addStaticSourceDirectory("proguard/common")
 
-                // F-Droid builds are not obfuscated. GPlay builds are obfuscated, as required by Google Play.
                 if (variant.flavorName == "fdroid") {
                     keepRules.addStaticSourceDirectory("proguard/fdroid")
                 }
@@ -267,7 +246,7 @@ androidComponents {
     configureLicensesTasks(reportingExtension)
 }
 
-// Upload the R8 mapping file to Sentry, for GPlay release and nightly builds built on the CI.
+// Upload the R8 mapping file to Sentry for optimized builds.
 setupSentryMappingUpload()
 
 setupDependencyInjection(generateNodeFactories = false)
@@ -288,19 +267,9 @@ dependencies {
     implementation(projects.appconfig)
     implementation(projects.services.analytics.compose)
 
-    if (ModulesConfig.pushProvidersConfig.includeFirebase) {
-        "gplayImplementation"(projects.libraries.pushproviders.firebase)
-    }
     if (ModulesConfig.pushProvidersConfig.includeUnifiedPush) {
         implementation(projects.libraries.pushproviders.unifiedpush)
     }
-
-    // The native call's PostHog client. F-Droid builds must not include PostHog, see https://github.com/element-hq/element-x-android/issues/7801
-    "gplayImplementation"(projects.features.callnative.posthog)
-
-    // Google Play Services fused location backend. Discovered at runtime via ServiceLoader by the
-    // location feature.
-    "gplayImplementation"(libs.maplibre.compose.location.runtime.gms)
 
     implementation(libs.appyx.core)
     implementation(libs.androidx.splash)

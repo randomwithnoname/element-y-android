@@ -250,7 +250,7 @@ cp \
 
 if [ "${buildApp}" == "0" ]; then
     printf "\n## Building the application...\n\n"
-    ./gradlew :app:assembleGplayDebug
+    ./gradlew :app:assembleFdroidDebug
 fi
 
 ## Clean remote checkout of SDK repo

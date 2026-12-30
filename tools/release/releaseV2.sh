@@ -41,13 +41,6 @@ printf "The script is up to date.\n\n"
 printf "Checking environment...\n"
 envError=0
 
-# Check that bundletool is installed
-if ! command -v bundletool &> /dev/null
-then
-    printf "Fatal: bundletool is not installed. You can install it running \`brew install bundletool\`\n"
-    envError=1
-fi
-
 # Check that the GitHub CLI is installed. It is expected to be already authenticated, see `gh auth login`.
 if ! command -v gh &> /dev/null
 then
@@ -89,43 +82,25 @@ if [ ${envError} == 1 ]; then
   exit 1
 fi
 
-# The applicationId of Element X on Google Play.
-gplayPackageName="io.element.android.x"
-
-# A beta release is published on the open testing track of Google Play, and as a pre-release on GitHub.
-# A prod release is published on the production track of Google Play, and as the latest release on GitHub.
+# A beta release is published as a pre-release on GitHub; a prod release is published as the latest release.
 read -r -p "Is this a beta or a prod release (beta/prod) default to beta? " releaseType
 releaseType=${releaseType:-beta}
 case "${releaseType}" in
   beta)
-    gplayTrack="beta"
-    gplayTrackLabel="open testing"
     ghReleaseFlags=(--prerelease)
     ghReleaseLabel="pre-release"
-    printf "This will be a beta release: Google Play open testing track, pre-release on GitHub.\n"
+    printf "This will be a beta pre-release on GitHub.\n"
     ;;
   prod)
-    gplayTrack="production"
-    gplayTrackLabel="production"
     ghReleaseFlags=(--latest)
     ghReleaseLabel="release"
-    printf "This will be a PROD release: Google Play production track, latest release on GitHub.\n"
+    printf "This will be a production release on GitHub.\n"
     ;;
   *)
     printf "Fatal: unknown release type '%s', expected 'beta' or 'prod'.\n" "${releaseType}"
     exit 1
     ;;
 esac
-
-# Google Play service account key, to publish the release on Google Play / Not mandatory.
-# See ./tools/release/gplay_release.sh for how to set it up.
-gplayServiceAccountPath="${ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH}"
-if [[ -z "${gplayServiceAccountPath}" ]]; then
-    printf "Warning: ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH is not defined in the environment. You will have to use the GooglePlay console manually.\n"
-else
-    printf "Checking access to Google Play for %s...\n" "${gplayPackageName}"
-    ./tools/release/gplay_release.sh check "${gplayPackageName}" "${gplayTrack}" || exit 1
-fi
 
 # Abort the script with an error message.
 fail() {
@@ -241,11 +216,6 @@ printf -v versionReleaseNumber2Digits "%02d" "${versionReleaseNumber}"
 versionCode="20${versionYear}${versionMonth}${versionReleaseNumber2Digits}0"
 
 # Update the file aaptDump.txt with the new version
-aaptDumpFile="./tools/manifest/gplay/release/aaptDump.txt"
-sed "s/versionCode='[0-9]*'/versionCode='${versionCode}'/" ${aaptDumpFile} > ${aaptDumpFile}.bak
-sed "s/versionName='[0-9]*\.[0-9]*\.[0-9]*'/versionName='${version}'/" ${aaptDumpFile}.bak > ${aaptDumpFile}
-rm ${aaptDumpFile}.bak
-
 git commit -a -m "Setting version for the release ${version}"
 
 printf "\n================================================================================\n"
@@ -293,7 +263,6 @@ printf "Downloading the artifacts...\n"
 
 targetPath="./tmp/Element/${version}"
 fdroidTargetPath="${targetPath}/fdroid"
-gplayTargetPath="${targetPath}/gplay"
 
 releaseCommit=$(git rev-parse --verify --quiet "v${version}^{commit}")
 if [[ -z "${releaseCommit}" ]]; then
@@ -329,24 +298,10 @@ ret=1
 
 while [[ $ret -ne 0 ]]; do
   gh run download "${runId}" --repo element-hq/element-x-android \
-     --dir "${gplayTargetPath}" \
-     --name elementx-app-gplay-bundle-unsigned
+     --dir "${fdroidTargetPath}" \
+     --name elementx-app-fdroid-apks-unsigned
 
   ret=$?
-  if [[ $ret -eq 0 ]]; then
-    gh run download "${runId}" --repo element-hq/element-x-android \
-       --dir "${fdroidTargetPath}" \
-       --name elementx-app-fdroid-apks-unsigned
-
-    ret=$?
-  fi
-  if [[ $ret -eq 0 ]]; then
-    gh run download "${runId}" --repo element-hq/element-x-android \
-       --dir "${gplayTargetPath}" \
-       --name elementx-app-gplay-mapping
-
-    ret=$?
-  fi
   if [[ $ret -ne 0 ]]; then
     read -r -p "Error while downloading the artifacts. You may want to fix the issue and retry. Retry (yes/no) default to yes? " doRetry
     doRetry=${doRetry:-yes}
@@ -440,131 +395,10 @@ checkVersionResult
 printf "\n================================================================================\n"
 printf "The APKs in %s have been signed!\n" "${fdroidTargetPath}"
 
-unsignedBundlePath="${gplayTargetPath}/app-gplay-release.aab"
-signedBundlePath="${gplayTargetPath}/app-gplay-release-signed.aab"
-# The universal APK is downloaded manually from the GooglePlay console, and is named after the version code.
-universalApkPath="${gplayTargetPath}/${versionCode}.apk"
-
-printf "\n================================================================================\n"
-printf "Signing file %s with build-tools version %s for min SDK version %s...\n" "${unsignedBundlePath}" "${buildToolsVersion}" "${minSdkVersion}"
-
-cp "${unsignedBundlePath}" "${signedBundlePath}"
-
-"${buildToolsPath}"/apksigner sign \
-    -v \
-    --ks "${keyStorePath}" \
-    --ks-pass pass:"${keyStorePassword}" \
-    --ks-key-alias elementx \
-    --key-pass pass:"${keyPassword}" \
-    --min-sdk-version "${minSdkVersion}" \
-    "${signedBundlePath}"
-
-printf "\n================================================================================\n"
-printf "Checking the signed app bundle...\n"
-
-checkError=0
-
-bundleVersionCode=$(bundletool dump manifest --bundle="${signedBundlePath}" --xpath=/manifest/@android:versionCode)
-bundleVersionName=$(bundletool dump manifest --bundle="${signedBundlePath}" --xpath=/manifest/@android:versionName)
-printf "File %s: version code %s, version name %s\n" "$(basename "${signedBundlePath}")" "${bundleVersionCode}" "${bundleVersionName}"
-if [[ "${bundleVersionCode}" != "${versionCode}" ]]; then
-  printf "Warning: was expecting the version code %s, but got %s.\n" "${versionCode}" "${bundleVersionCode}"
-  checkError=1
-fi
-if [[ "${bundleVersionName}" != "${version}" ]]; then
-  printf "Warning: was expecting the version name %s, but got %s.\n" "${version}" "${bundleVersionName}"
-  checkError=1
-fi
-
-checkVersionResult
-
-printf "\n================================================================================\n"
-printf "The file %s has been signed and can be uploaded to the PlayStore!\n" "${signedBundlePath}"
-
-printf "\n================================================================================\n"
-read -r -p "Do you want to build the APKs from the app bundle? You need to do this step if you want to install the application to your device. (yes/no) default to no " doBuildApks
-doBuildApks=${doBuildApks:-no}
-
-if [ "${doBuildApks}" == "yes" ]; then
-  printf "Building apks...\n"
-  bundletool build-apks --bundle="${signedBundlePath}" --output="${gplayTargetPath}"/elementx.apks \
-      --ks=./app/signature/debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android \
-      --overwrite
-
-  read -r -p "Do you want to install the application to your device? Make sure there is one (and only one!) connected device first. (yes/no) default to yes " doDeploy
-  doDeploy=${doDeploy:-yes}
-  if [ "${doDeploy}" == "yes" ]; then
-    printf "Installing apk for your device...\n"
-    bundletool install-apks --apks="${gplayTargetPath}"/elementx.apks
-    read -r -p "Please run the application on your phone to check that the upgrade went well. Press enter to continue. "
-  else
-    printf "APK will not be deployed!\n"
-  fi
-else
-  printf "APKs will not be generated!\n"
-fi
-
-printf "\n================================================================================\n"
-printf "Create the %s release on GooglePlay.\n" "${gplayTrackLabel}"
-
-gplayUploadDone=0
-gplaySentForReview=0
-if [[ -n "${gplayServiceAccountPath}" ]]; then
-  ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${gplayTrack}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"
-  case $? in
-    0)
-      gplayUploadDone=1
-      gplaySentForReview=1
-      ;;
-    2)
-      # The release has been committed, but not sent for review.
-      gplayUploadDone=1
-      ;;
-    *)
-      printf "\nThe release could not be created using the Google Play API, please do it manually.\n"
-      ;;
-  esac
-fi
-
-if [[ ${gplayUploadDone} -eq 1 ]]; then
-  if ! ./tools/release/gplay_release.sh download-universal-apk "${gplayPackageName}" "${versionCode}" "${universalApkPath}"; then
-    printf "\nThe universal APK could not be downloaded using the Google Play API, please download it manually: on GooglePlay console, go to \"App bundle explorer\", select the version code %s, click on the \"Downloads\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${versionCode}" "${gplayTargetPath}" "${universalApkPath}"
-    read -r -p "Press enter to continue. "
-  fi
-  if [[ ${gplaySentForReview} -eq 0 ]]; then
-    printf "\nThe release has NOT been sent for review: go to \"Publishing overview\" on GooglePlay console and send the new release for a review by Google.\n"
-    read -r -p "Press enter to continue. "
-  fi
-  printf "\nIf managed publishing is enabled, once Google has approved the release, go to \"Publishing overview\" on GooglePlay console and click on \"Publish changes\" to publish it.\n"
-  read -r -p "Press enter to continue. "
-else
-  printf "On GooglePlay console, go the the %s section and click on \"Create new release\" button, then:\n" "${gplayTrackLabel}"
-  printf " - upload the file %s.\n" "${signedBundlePath}"
-  printf " - copy the release note from the fastlane file %s.\n" "${fastlanePathFile}"
-  printf " - download the universal APK, to be able to provide it to the GitHub release: click on the right arrow next to the \"App bundle\", then click on the \"Download\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${gplayTargetPath}" "${universalApkPath}"
-  printf " - submit the release.\n"
-  read -r -p "Press enter to continue. "
-
-  printf "You can then go to \"Publishing overview\" and send the new release for a review by Google.\n"
-  read -r -p "Press enter to continue. "
-fi
-
-printf "\n================================================================================\n"
-printf "Compressing the R8 mapping file...\n"
-
-# The mapping file is required to retrace the obfuscated stack traces (rageshakes, Sentry) of the GPlay build.
-# It is more than 200MB, but compresses well.
-mappingPath="${gplayTargetPath}/mapping.txt"
-compressedMappingPath="${gplayTargetPath}/app-gplay-release-mapping.txt.gz"
-gzip -9 -c "${mappingPath}" > "${compressedMappingPath}" || fail "unable to compress the mapping file ${mappingPath}."
-
 printf "\n================================================================================\n"
 printf "Creating the release on GitHub.\n"
 
 releaseAssets=(
-  "${signedBundlePath}"
-  "${universalApkPath}"
-  "${compressedMappingPath}"
   "${fdroidTargetPath}/app-fdroid-arm64-v8a-release-signed.apk"
   "${fdroidTargetPath}/app-fdroid-armeabi-v7a-release-signed.apk"
   "${fdroidTargetPath}/app-fdroid-x86-release-signed.apk"
@@ -591,7 +425,7 @@ done
 printf "Creating the %s v%s and uploading the %d files, this can take a while...\n" "${ghReleaseLabel}" "${version}" "${#releaseAssets[@]}"
 gh release create "v${version}" \
    --repo element-hq/element-x-android \
-   --title "Element X Android v${version}" \
+   --title "Element Y Android v${version}" \
    --generate-notes \
    "${ghReleaseFlags[@]}" \
    --verify-tag \
@@ -619,7 +453,7 @@ fi
 
 # GitHub returns the release notes with CRLF line endings, remove the CR.
 releaseNotes="${releaseNotes//$'\r'/}"
-changesTitle="Changes in Element X v${version}"
+changesTitle="Changes in Element Y v${version}"
 # Underline the title with as many '=' as there are characters in the title.
 changesUnderline="${changesTitle//?/=}"
 changesFile="./CHANGES.md"
@@ -651,7 +485,7 @@ fi
 
 printf "\n================================================================================\n"
 printf "Message for the Android internal room:\n\n"
-message="@room Element X Android ${version} is ready to be tested. You can get it from https://github.com/element-hq/element-x-android/releases/tag/v${version}. You can install the universal APK. If you want to install the application from the app bundle, you can follow instructions [here](https://github.com/element-hq/element-x-android/blob/develop/docs/install_from_github_release.md). Please report any feedback. Thanks!"
+message="@room Element Y Android ${version} is ready to be tested. You can get it from https://github.com/element-hq/element-x-android/releases/tag/v${version}. Install the universal APK and report any feedback. Thanks!"
 printf "%s\n\n" "${message}"
 
 if [[ -z "${elementBotToken}" ]]; then

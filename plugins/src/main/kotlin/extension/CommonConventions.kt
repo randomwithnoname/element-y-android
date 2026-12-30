@@ -80,7 +80,7 @@ fun Project.configureCommonQualityChecks() {
         detektFull.configure { dependsOn(tasks.named { it in names }) }
     }
     pluginManager.withPlugin("com.android.application") {
-        dependOnDetektTasks("detektGplayDebug", "detektGplayDebugUnitTest")
+        dependOnDetektTasks("detektFdroidDebug", "detektFdroidDebugUnitTest")
     }
     pluginManager.withPlugin("com.android.library") {
         dependOnDetektTasks("detektDebug", "detektDebugUnitTest")

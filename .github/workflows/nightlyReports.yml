@@ -36,7 +36,7 @@ jobs:
         run: ./gradlew verifyPaparazziDebug $CI_GRADLE_ARG_PROPERTIES --continue
 
       - name: 📈 Generate kover report and verify coverage
-        run: ./gradlew :koverXmlReportMerged :app:koverHtmlReportGplayDebug :app:koverVerifyAll $CI_GRADLE_ARG_PROPERTIES --continue
+        run: ./gradlew :koverXmlReportMerged :app:koverHtmlReportFdroidDebug :app:koverVerifyAll $CI_GRADLE_ARG_PROPERTIES --continue
 
       - name: ✅ Upload kover report
         if: always()

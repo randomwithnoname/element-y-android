@@ -34,7 +34,7 @@ The script will ask for an artifact URL. You can get this artifact URL by follow
 - in the check at the bottom, click on `APK Build / Build debug APKs`
 - click on `Summary`
 - scroll to the bottom of the page
-- copy the link `vector-Fdroid-debug` if you want the F-Droid variant or `vector-Gplay-debug` if you want the Gplay variant.
+- copy the link for the F-Droid debug build artifact.
 
 The copied link can be provided to the script.
 
@@ -46,4 +46,4 @@ Files will be added to the folder `./tmp/DebugApks`. Feel free to cleanup this f
 
 ### Future improvement
 
-The script could ask the user for a Pull Request number and Gplay/Fdroid choice like it was done with Buildkite script. Using GitHub API may be possible to do that.
+The script could ask the user for a Pull Request number to find the corresponding F-Droid artifact.
